@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 import pytest_asyncio
-from respx import MockResponse
+from httpx2_respx import MockResponse
 
 from luml_api._client import AsyncLumlClient, LumlClient
 from luml_api._types import (
@@ -18,6 +18,20 @@ from luml_api._types import (
 
 TEST_BASE_URL = "http://127.0.0.1:8000"
 TEST_API_KEY = "test-api-key"
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Give every test without a respx marker a router that fails on a route it
+    never calls.
+
+    The respx_mock fixture builds a fresh router, with assert_all_called=True, only
+    for a test that carries the marker. Any other test gets the global router, which
+    skips that check, so a test could pass with a route it never calls. A test that
+    sets the marker itself keeps its own settings.
+    """
+    for item in items:
+        if item.get_closest_marker("respx") is None:
+            item.add_marker(pytest.mark.respx(assert_all_called=True))
 
 
 @pytest.fixture
@@ -128,22 +142,22 @@ def sample_artifact(sample_model_artifact: Artifact) -> Artifact:
 
 @pytest.fixture
 def mock_initialization_requests(
-    httpx2_mock: Any,  # noqa: ANN401
+    respx_mock: Any,  # noqa: ANN401
     sample_organization: Organization,
     sample_orbit: Orbit,
     sample_collection: Collection,
 ) -> dict:
     organization_id = sample_organization.id
 
-    httpx2_mock.get("/v1/users/me/organizations").mock(
+    respx_mock.get("/v1/users/me/organizations").mock(
         return_value=MockResponse(200, json=[sample_organization.model_dump()])
     )
 
-    httpx2_mock.get(f"/v1/organizations/{organization_id}/orbits").mock(
+    respx_mock.get(f"/v1/organizations/{organization_id}/orbits").mock(
         return_value=MockResponse(200, json=[sample_orbit.model_dump()])
     )
 
-    httpx2_mock.get(
+    respx_mock.get(
         f"/v1/organizations/{organization_id}/orbits/{sample_orbit.id}/collections"
     ).mock(
         return_value=MockResponse(

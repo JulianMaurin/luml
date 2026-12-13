@@ -1,7 +1,7 @@
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
-from respx import MockResponse, MockRouter
+from httpx2_respx import MockResponse, MockRouter
 
 from luml_api._client import AsyncLumlClient, LumlClient
 from luml_api._exceptions import ConflictError, NotFoundError, PermissionDeniedError
@@ -105,23 +105,23 @@ def _call_lineage_operation(client: LumlClient, operation: str) -> object:
     return client.artifacts.remove_lineage(ARTIFACT_ID, EDGE_ID)
 
 
-@pytest.mark.httpx2(base_url=TEST_BASE_URL)
+@pytest.mark.respx(base_url=TEST_BASE_URL)
 def test_lineage_methods(
     client_with_mocks: LumlClient,
     sample_artifact: Artifact,
-    httpx2_mock: MockRouter,
+    respx_mock: MockRouter,
 ) -> None:
     base_path = (
         f"/v1/organizations/{client_with_mocks.organization}"
         f"/orbits/{client_with_mocks.orbit}/artifacts"
     )
-    get_route = httpx2_mock.get(f"{base_path}/{ARTIFACT_ID}/lineage").mock(
+    get_route = respx_mock.get(f"{base_path}/{ARTIFACT_ID}/lineage").mock(
         return_value=MockResponse(200, json=_graph_json(sample_artifact))
     )
-    create_route = httpx2_mock.post(f"{base_path}/{ARTIFACT_ID}/lineage").mock(
+    create_route = respx_mock.post(f"{base_path}/{ARTIFACT_ID}/lineage").mock(
         return_value=MockResponse(200, json=[_edge_json()])
     )
-    delete_route = httpx2_mock.delete(
+    delete_route = respx_mock.delete(
         f"{base_path}/{ARTIFACT_ID}/lineage/{EDGE_ID}"
     ).mock(return_value=MockResponse(200, json=_edge_json()))
 
@@ -150,23 +150,23 @@ def test_lineage_methods(
 
 
 @pytest.mark.asyncio
-@pytest.mark.httpx2(base_url=TEST_BASE_URL)
+@pytest.mark.respx(base_url=TEST_BASE_URL)
 async def test_async_lineage_methods(
     async_client_with_mocks: AsyncLumlClient,
     sample_artifact: Artifact,
-    httpx2_mock: MockRouter,
+    respx_mock: MockRouter,
 ) -> None:
     base_path = (
         f"/v1/organizations/{async_client_with_mocks.organization}"
         f"/orbits/{async_client_with_mocks.orbit}/artifacts"
     )
-    get_route = httpx2_mock.get(f"{base_path}/{ARTIFACT_ID}/lineage").mock(
+    get_route = respx_mock.get(f"{base_path}/{ARTIFACT_ID}/lineage").mock(
         return_value=MockResponse(200, json=_graph_json(sample_artifact))
     )
-    create_route = httpx2_mock.post(f"{base_path}/{ARTIFACT_ID}/lineage").mock(
+    create_route = respx_mock.post(f"{base_path}/{ARTIFACT_ID}/lineage").mock(
         return_value=MockResponse(200, json=[_edge_json()])
     )
-    delete_route = httpx2_mock.delete(
+    delete_route = respx_mock.delete(
         f"{base_path}/{ARTIFACT_ID}/lineage/{EDGE_ID}"
     ).mock(return_value=MockResponse(200, json=_edge_json()))
 
@@ -202,10 +202,10 @@ async def test_async_lineage_methods(
     ],
 )
 @pytest.mark.parametrize("operation", ["get", "create", "delete"])
-@pytest.mark.httpx2(base_url=TEST_BASE_URL)
+@pytest.mark.respx(base_url=TEST_BASE_URL)
 def test_lineage_errors_are_translated(
     client_with_mocks: LumlClient,
-    httpx2_mock: MockRouter,
+    respx_mock: MockRouter,
     status_code: int,
     exception_type: type[Exception],
     operation: str,
@@ -215,29 +215,29 @@ def test_lineage_errors_are_translated(
         f"/orbits/{client_with_mocks.orbit}/artifacts/{ARTIFACT_ID}/lineage"
     )
     if operation == "get":
-        route = httpx2_mock.get(base_path)
+        route = respx_mock.get(base_path)
     elif operation == "create":
-        route = httpx2_mock.post(base_path)
+        route = respx_mock.post(base_path)
     else:
-        route = httpx2_mock.delete(f"{base_path}/{EDGE_ID}")
+        route = respx_mock.delete(f"{base_path}/{EDGE_ID}")
     route.mock(return_value=MockResponse(status_code, json={"detail": "lineage error"}))
 
     with pytest.raises(exception_type):
         _call_lineage_operation(client_with_mocks, operation)
 
 
-@pytest.mark.httpx2(base_url=TEST_BASE_URL)
+@pytest.mark.respx(base_url=TEST_BASE_URL)
 def test_upload_sends_lineage_inputs_and_omits_none(
     client_with_mocks: LumlClient,
     sample_artifact: Artifact,
-    httpx2_mock: MockRouter,
+    respx_mock: MockRouter,
 ) -> None:
     collection_id = client_with_mocks.collection
-    create_route = httpx2_mock.post(
+    create_route = respx_mock.post(
         f"/v1/organizations/{client_with_mocks.organization}"
         f"/orbits/{client_with_mocks.orbit}/collections/{collection_id}/artifacts"
     ).mock(return_value=MockResponse(200, json=_created_artifact_json(sample_artifact)))
-    httpx2_mock.patch(
+    respx_mock.patch(
         f"/v1/organizations/{client_with_mocks.organization}"
         f"/orbits/{client_with_mocks.orbit}/collections/{collection_id}"
         f"/artifacts/{sample_artifact.id}"
@@ -260,18 +260,18 @@ def test_upload_sends_lineage_inputs_and_omits_none(
 
 
 @pytest.mark.asyncio
-@pytest.mark.httpx2(base_url=TEST_BASE_URL)
+@pytest.mark.respx(base_url=TEST_BASE_URL)
 async def test_async_upload_sends_lineage_inputs_and_omits_none(
     async_client_with_mocks: AsyncLumlClient,
     sample_artifact: Artifact,
-    httpx2_mock: MockRouter,
+    respx_mock: MockRouter,
 ) -> None:
     collection_id = async_client_with_mocks.collection
-    create_route = httpx2_mock.post(
+    create_route = respx_mock.post(
         f"/v1/organizations/{async_client_with_mocks.organization}"
         f"/orbits/{async_client_with_mocks.orbit}/collections/{collection_id}/artifacts"
     ).mock(return_value=MockResponse(200, json=_created_artifact_json(sample_artifact)))
-    httpx2_mock.patch(
+    respx_mock.patch(
         f"/v1/organizations/{async_client_with_mocks.organization}"
         f"/orbits/{async_client_with_mocks.orbit}/collections/{collection_id}"
         f"/artifacts/{sample_artifact.id}"
@@ -297,12 +297,12 @@ async def test_async_upload_sends_lineage_inputs_and_omits_none(
     assert b'"lineage_inputs"' not in second_body
 
 
-@pytest.mark.httpx2(base_url=TEST_BASE_URL)
+@pytest.mark.respx(base_url=TEST_BASE_URL)
 def test_rejected_lineage_input_does_not_start_storage_upload(
     client_with_mocks: LumlClient,
-    httpx2_mock: MockRouter,
+    respx_mock: MockRouter,
 ) -> None:
-    httpx2_mock.post(
+    respx_mock.post(
         f"/v1/organizations/{client_with_mocks.organization}"
         f"/orbits/{client_with_mocks.orbit}"
         f"/collections/{client_with_mocks.collection}/artifacts"
@@ -321,12 +321,12 @@ def test_rejected_lineage_input_does_not_start_storage_upload(
 
 
 @pytest.mark.asyncio
-@pytest.mark.httpx2(base_url=TEST_BASE_URL)
+@pytest.mark.respx(base_url=TEST_BASE_URL)
 async def test_async_rejected_lineage_input_does_not_start_storage_upload(
     async_client_with_mocks: AsyncLumlClient,
-    httpx2_mock: MockRouter,
+    respx_mock: MockRouter,
 ) -> None:
-    httpx2_mock.post(
+    respx_mock.post(
         f"/v1/organizations/{async_client_with_mocks.organization}"
         f"/orbits/{async_client_with_mocks.orbit}"
         f"/collections/{async_client_with_mocks.collection}/artifacts"
@@ -346,12 +346,12 @@ async def test_async_rejected_lineage_input_does_not_start_storage_upload(
         upload_service.assert_not_called()
 
 
-@pytest.mark.httpx2(base_url=TEST_BASE_URL)
+@pytest.mark.respx(base_url=TEST_BASE_URL)
 def test_log_lineage_inputs_uses_one_batch(
     client_with_mocks: LumlClient,
-    httpx2_mock: MockRouter,
+    respx_mock: MockRouter,
 ) -> None:
-    batch_route = httpx2_mock.post(
+    batch_route = respx_mock.post(
         f"/v1/organizations/{client_with_mocks.organization}"
         f"/orbits/{client_with_mocks.orbit}/lineage/batch"
     ).mock(
@@ -375,12 +375,12 @@ def test_log_lineage_inputs_uses_one_batch(
 
 
 @pytest.mark.asyncio
-@pytest.mark.httpx2(base_url=TEST_BASE_URL)
+@pytest.mark.respx(base_url=TEST_BASE_URL)
 async def test_async_log_lineage_inputs_uses_one_batch(
     async_client_with_mocks: AsyncLumlClient,
-    httpx2_mock: MockRouter,
+    respx_mock: MockRouter,
 ) -> None:
-    batch_route = httpx2_mock.post(
+    batch_route = respx_mock.post(
         f"/v1/organizations/{async_client_with_mocks.organization}"
         f"/orbits/{async_client_with_mocks.orbit}/lineage/batch"
     ).mock(

@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from respx import MockResponse, MockRouter
+from httpx2_respx import MockResponse, MockRouter
 
 from luml_api._client import AsyncLumlClient, LumlClient
 from tests.conftest import TEST_BASE_URL
@@ -23,13 +23,13 @@ def _sample_track_json(orbit_id: str) -> dict:
     }
 
 
-@pytest.mark.httpx2(base_url=TEST_BASE_URL)
+@pytest.mark.respx(base_url=TEST_BASE_URL)
 def test_client_tracks_list_with_tags(
-    client_with_mocks: LumlClient, httpx2_mock: MockRouter
+    client_with_mocks: LumlClient, respx_mock: MockRouter
 ) -> None:
     organization_id = client_with_mocks.organization
     orbit_id = client_with_mocks.orbit
-    route = httpx2_mock.get(
+    route = respx_mock.get(
         f"/v1/organizations/{organization_id}/orbits/{orbit_id}/tracks"
     ).mock(
         return_value=MockResponse(
@@ -45,13 +45,13 @@ def test_client_tracks_list_with_tags(
     assert request.url.params.get_list("tags") == ["production", "ml"]
 
 
-@pytest.mark.httpx2(base_url=TEST_BASE_URL)
+@pytest.mark.respx(base_url=TEST_BASE_URL)
 def test_client_tracks_list_tags(
-    client_with_mocks: LumlClient, httpx2_mock: MockRouter
+    client_with_mocks: LumlClient, respx_mock: MockRouter
 ) -> None:
     organization_id = client_with_mocks.organization
     orbit_id = client_with_mocks.orbit
-    httpx2_mock.get(
+    respx_mock.get(
         f"/v1/organizations/{organization_id}/orbits/{orbit_id}/tracks/tags"
     ).mock(return_value=MockResponse(200, json=["ml", "production", "staging"]))
 
@@ -61,13 +61,13 @@ def test_client_tracks_list_tags(
 
 
 @pytest.mark.asyncio
-@pytest.mark.httpx2(base_url=TEST_BASE_URL)
+@pytest.mark.respx(base_url=TEST_BASE_URL)
 async def test_async_client_tracks_list_with_tags(
-    async_client_with_mocks: AsyncLumlClient, httpx2_mock: MockRouter
+    async_client_with_mocks: AsyncLumlClient, respx_mock: MockRouter
 ) -> None:
     organization_id = async_client_with_mocks.organization
     orbit_id = async_client_with_mocks.orbit
-    route = httpx2_mock.get(
+    route = respx_mock.get(
         f"/v1/organizations/{organization_id}/orbits/{orbit_id}/tracks"
     ).mock(
         return_value=MockResponse(
@@ -84,13 +84,13 @@ async def test_async_client_tracks_list_with_tags(
 
 
 @pytest.mark.asyncio
-@pytest.mark.httpx2(base_url=TEST_BASE_URL)
+@pytest.mark.respx(base_url=TEST_BASE_URL)
 async def test_async_client_tracks_list_tags(
-    async_client_with_mocks: AsyncLumlClient, httpx2_mock: MockRouter
+    async_client_with_mocks: AsyncLumlClient, respx_mock: MockRouter
 ) -> None:
     organization_id = async_client_with_mocks.organization
     orbit_id = async_client_with_mocks.orbit
-    httpx2_mock.get(
+    respx_mock.get(
         f"/v1/organizations/{organization_id}/orbits/{orbit_id}/tracks/tags"
     ).mock(return_value=MockResponse(200, json=["ml", "production", "staging"]))
 
@@ -115,11 +115,11 @@ def _unstaged_entry_json() -> dict:
     }
 
 
-@pytest.mark.httpx2(base_url=TEST_BASE_URL)
+@pytest.mark.respx(base_url=TEST_BASE_URL)
 def test_client_update_artifact_without_stage_clears_it(
-    client_with_mocks: LumlClient, httpx2_mock: MockRouter
+    client_with_mocks: LumlClient, respx_mock: MockRouter
 ) -> None:
-    route = httpx2_mock.patch(
+    route = respx_mock.patch(
         f"/v1/organizations/{client_with_mocks.organization}"
         f"/orbits/{client_with_mocks.orbit}/tracks/{TRACK_ID}/entries/{ENTRY_ID}"
     ).mock(return_value=MockResponse(200, json=_unstaged_entry_json()))
@@ -131,11 +131,11 @@ def test_client_update_artifact_without_stage_clears_it(
 
 
 @pytest.mark.asyncio
-@pytest.mark.httpx2(base_url=TEST_BASE_URL)
+@pytest.mark.respx(base_url=TEST_BASE_URL)
 async def test_async_client_update_artifact_without_stage_clears_it(
-    async_client_with_mocks: AsyncLumlClient, httpx2_mock: MockRouter
+    async_client_with_mocks: AsyncLumlClient, respx_mock: MockRouter
 ) -> None:
-    route = httpx2_mock.patch(
+    route = respx_mock.patch(
         f"/v1/organizations/{async_client_with_mocks.organization}"
         f"/orbits/{async_client_with_mocks.orbit}/tracks/{TRACK_ID}/entries/{ENTRY_ID}"
     ).mock(return_value=MockResponse(200, json=_unstaged_entry_json()))

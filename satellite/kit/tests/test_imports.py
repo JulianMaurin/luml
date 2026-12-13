@@ -3,7 +3,7 @@ import sys
 
 import httpx2
 import pytest
-import respx
+from httpx2_respx import MockRouter
 
 
 def test_core_imports_without_serving_or_monitoring_extras() -> None:
@@ -61,7 +61,7 @@ importlib.import_module("luml_satellite.serving")
 
 
 @pytest.mark.asyncio
-async def test_model_server_mock_fixture(mock_model_server: respx.MockRouter) -> None:
+async def test_model_server_mock_fixture(mock_model_server: MockRouter) -> None:
     async with httpx2.AsyncClient() as client:
         health = await client.get("http://sat-fixture:8000/healthz")
         manifest = await client.get("http://sat-fixture:8000/manifest")

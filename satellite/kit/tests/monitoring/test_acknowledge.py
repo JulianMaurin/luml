@@ -4,8 +4,7 @@ import uuid
 from datetime import UTC, datetime
 
 import httpx2
-import respx
-from respx import MockResponse
+from httpx2_respx import MockResponse, MockRouter
 
 from luml_satellite.monitoring import MonitoringQueryService, QueryDimensions
 from luml_satellite.monitoring.compute.models import (
@@ -114,7 +113,7 @@ class TestAcknowledge:
         assert store.alerts[("dep", "runtime:error_rate")].state == AlertState.ACKNOWLEDGED
 
     async def test_acknowledging_rewrites_the_alert_row_in_place(
-        self, httpx2_mock: respx.MockRouter
+        self, respx_mock: MockRouter
     ) -> None:
         """Same key and same last_seen: the row is replaced, the alert's timeline is intact."""
         columns = [
@@ -161,7 +160,7 @@ class TestAcknowledge:
                 )
             return MockResponse(200, json={"code": 0, "output": [{"affectedrows": 1}]})
 
-        httpx2_mock.post(_URL).mock(side_effect=handler)
+        respx_mock.post(_URL).mock(side_effect=handler)
         store = GreptimeQueryStore(host="gt", port=4000)
 
         assert await store.acknowledge_alert(_DEP, "feature_drift:income") is True
@@ -173,10 +172,8 @@ class TestAcknowledge:
         assert "'critical'" in insert
         await store.aclose()
 
-    async def test_nothing_to_acknowledge_is_not_an_error(
-        self, httpx2_mock: respx.MockRouter
-    ) -> None:
-        httpx2_mock.post(_URL).mock(
+    async def test_nothing_to_acknowledge_is_not_an_error(self, respx_mock: MockRouter) -> None:
+        respx_mock.post(_URL).mock(
             return_value=MockResponse(
                 200,
                 json={

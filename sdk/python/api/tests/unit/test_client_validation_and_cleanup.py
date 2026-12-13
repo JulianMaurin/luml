@@ -5,7 +5,7 @@ from typing import Any
 import httpx2
 import pytest
 import pytest_asyncio
-from respx import MockRouter
+from httpx2_respx import MockRouter
 
 from luml_api._client import AsyncLumlClient, LumlClient
 from luml_api._exceptions import (
@@ -33,7 +33,7 @@ async def _resolve(value: Any) -> Any:  # noqa: ANN401
     return await value if isinstance(value, Awaitable) else value
 
 
-@pytest.mark.httpx2(base_url=TEST_BASE_URL)
+@pytest.mark.respx(base_url=TEST_BASE_URL)
 @pytest.mark.parametrize(
     ("names", "expected"),
     [
@@ -48,13 +48,13 @@ async def _resolve(value: Any) -> Any:  # noqa: ANN401
 )
 async def test_default_collection_requires_exact_name(
     client: LumlClient | AsyncLumlClient,
-    httpx2_mock: MockRouter,
+    respx_mock: MockRouter,
     sample_collection: Collection,
     names: list[str],
     expected: str | None,
 ) -> None:
     items = [sample_collection.model_copy(update={"name": name}) for name in names]
-    httpx2_mock.get(
+    respx_mock.get(
         f"/v1/organizations/{client.organization}/orbits/{client.orbit}/collections",
     ).respond(
         200, json={"items": [item.model_dump() for item in items], "cursor": None}
@@ -68,7 +68,7 @@ async def test_default_collection_requires_exact_name(
         assert result == (sample_collection.id if expected == "match" else None)
 
 
-@pytest.mark.httpx2(base_url=TEST_BASE_URL)
+@pytest.mark.respx(base_url=TEST_BASE_URL)
 async def test_explicit_close_releases_http_client(
     client: LumlClient | AsyncLumlClient,
 ) -> None:
@@ -84,7 +84,7 @@ async def test_explicit_close_releases_http_client(
         await _resolve(client.get("/v1/users/me/organizations"))
 
 
-@pytest.mark.httpx2(base_url=TEST_BASE_URL, assert_all_called=False)
+@pytest.mark.respx(base_url=TEST_BASE_URL, assert_all_called=False)
 @pytest.mark.parametrize(
     ("options", "error"),
     [
@@ -99,13 +99,13 @@ async def test_explicit_close_releases_http_client(
 )
 async def test_failed_construction_closes_http_client(
     mock_initialization_requests: dict,
-    httpx2_mock: MockRouter,
+    respx_mock: MockRouter,
     monkeypatch: pytest.MonkeyPatch,
     options: dict[str, str],
     error: type[Exception],
 ) -> None:
     if error is AuthenticationError:
-        httpx2_mock.get("/v1/users/me/organizations").respond(401, json={})
+        respx_mock.get("/v1/users/me/organizations").respond(401, json={})
     closed: list[httpx2.Client] = []
     close = LumlClient.close
 
@@ -122,7 +122,7 @@ async def test_failed_construction_closes_http_client(
     assert http_client.is_closed
 
 
-@pytest.mark.httpx2(base_url=TEST_BASE_URL)
+@pytest.mark.respx(base_url=TEST_BASE_URL)
 @pytest.mark.parametrize("raise_error", [False, True])
 async def test_context_manager_closes_http_client(
     client: LumlClient | AsyncLumlClient,

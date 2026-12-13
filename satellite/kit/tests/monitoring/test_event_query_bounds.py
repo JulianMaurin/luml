@@ -5,8 +5,7 @@ from uuid import UUID
 
 import httpx2
 import pytest
-import respx
-from respx import MockResponse
+from httpx2_respx import MockResponse, MockRouter
 
 from luml_satellite.monitoring import MonitoringQueryService, QueryDimensions
 from luml_satellite.monitoring.dashboard.schemas import Compare, Granularity, SortOrder, TraceSort
@@ -40,9 +39,9 @@ def _sql(content: bytes) -> str:
 @pytest.mark.parametrize("sort", list(TraceSort))
 @pytest.mark.parametrize("order", list(SortOrder))
 async def test_event_page_orders_and_bounds_sql(
-    httpx2_mock: respx.MockRouter, sort: TraceSort, order: SortOrder
+    respx_mock: MockRouter, sort: TraceSort, order: SortOrder
 ) -> None:
-    route = httpx2_mock.post(_URL).respond(200, json=_records([], []))
+    route = respx_mock.post(_URL).respond(200, json=_records([], []))
     store = GreptimeQueryStore(host="gt")
     try:
         assert (
@@ -63,9 +62,9 @@ async def test_event_page_orders_and_bounds_sql(
 
 
 async def test_default_event_read_is_bounded(
-    httpx2_mock: respx.MockRouter,
+    respx_mock: MockRouter,
 ) -> None:
-    route = httpx2_mock.post(_URL).respond(200, json=_records([], []))
+    route = respx_mock.post(_URL).respond(200, json=_records([], []))
     store = GreptimeQueryStore(host="gt")
     try:
         await store.fetch_events(_DEP, _START, _END)
@@ -82,10 +81,10 @@ async def test_invalid_page_is_rejected(limit: int, offset: int) -> None:
 
 
 async def test_trace_lookup_filters_event_id_and_keeps_payload(
-    httpx2_mock: respx.MockRouter,
+    respx_mock: MockRouter,
 ) -> None:
     attrs = {"inference.event_id": "ev'1", "inference.inputs": '{"x":1}'}
-    route = httpx2_mock.post(_URL).respond(
+    route = respx_mock.post(_URL).respond(
         200,
         json=_records(["timestamp", "span_attributes"], [[int(_START.timestamp() * 1e9), attrs]]),
     )
@@ -104,9 +103,9 @@ async def test_trace_lookup_filters_event_id_and_keeps_payload(
 
 
 async def test_count_query_returns_full_total_without_payloads(
-    httpx2_mock: respx.MockRouter,
+    respx_mock: MockRouter,
 ) -> None:
-    route = httpx2_mock.post(_URL).respond(200, json=_records(["total"], [[123456]]))
+    route = respx_mock.post(_URL).respond(200, json=_records(["total"], [[123456]]))
     store = GreptimeQueryStore(host="gt")
     try:
         assert await store.count_events(_DEP, _START, _END) == 123456
@@ -119,7 +118,7 @@ async def test_count_query_returns_full_total_without_payloads(
 
 
 async def test_runtime_queries_return_only_summaries_and_grouped_buckets(
-    httpx2_mock: respx.MockRouter,
+    respx_mock: MockRouter,
 ) -> None:
     queries: list[str] = []
 
@@ -173,7 +172,7 @@ async def test_runtime_queries_return_only_summaries_and_grouped_buckets(
             ),
         )
 
-    httpx2_mock.post(_URL).mock(side_effect=answer)
+    respx_mock.post(_URL).mock(side_effect=answer)
     store = GreptimeQueryStore(host="gt")
     try:
         summary = await store.fetch_runtime_summary(_DEP, _START, _END)
@@ -232,9 +231,9 @@ async def test_empty_page_retains_total_and_window_is_half_open() -> None:
 
 
 async def test_missing_event_table_returns_empty_summaries_and_series(
-    httpx2_mock: respx.MockRouter,
+    respx_mock: MockRouter,
 ) -> None:
-    httpx2_mock.post(_URL).respond(
+    respx_mock.post(_URL).respond(
         400, json={"code": 4001, "error": "Table not found: inference_events"}
     )
     store = GreptimeQueryStore(host="gt")
@@ -258,9 +257,9 @@ async def test_missing_event_table_returns_empty_summaries_and_series(
 
 
 async def test_query_outage_keeps_sections_unavailable(
-    httpx2_mock: respx.MockRouter,
+    respx_mock: MockRouter,
 ) -> None:
-    httpx2_mock.post(_URL).mock(side_effect=httpx2.ConnectError("refused"))
+    respx_mock.post(_URL).mock(side_effect=httpx2.ConnectError("refused"))
     store = GreptimeQueryStore(host="gt")
     try:
         service = MonitoringQueryService(store)

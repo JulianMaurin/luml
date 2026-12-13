@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, Mock
 
 import httpx2
 import pytest
-from respx import MockResponse, MockRouter
+from httpx2_respx import MockResponse, MockRouter
 
 from luml_api import (
     CapabilityNotSupportedError,
@@ -615,12 +615,12 @@ def test_monitoring_accepts_a_same_origin_reported_url(
 async def test_monitoring_refuses_a_foreign_origin_before_sending(
     client_with_mocks: LumlClient,
     async_client_with_mocks: AsyncLumlClient,
-    httpx2_mock: MockRouter,
+    respx_mock: MockRouter,
     monitoring_url: str,
     asynchronous: bool,
 ) -> None:
     deployment = Deployment(**_record(monitoring_url=monitoring_url))
-    request_count = len(httpx2_mock.calls)
+    request_count = len(respx_mock.calls)
 
     if asynchronous:
         with pytest.raises(LumlAPIError, match="same origin"):
@@ -631,7 +631,7 @@ async def test_monitoring_refuses_a_foreign_origin_before_sending(
         with pytest.raises(LumlAPIError, match="same origin"):
             DeploymentMonitoring(client_with_mocks, _satellite(), deployment).header()
 
-    assert len(httpx2_mock.calls) == request_count
+    assert len(respx_mock.calls) == request_count
 
 
 @pytest.mark.parametrize("asynchronous", [False, True])
@@ -647,7 +647,7 @@ async def test_monitoring_refuses_a_foreign_origin_before_sending(
 async def test_monitoring_keeps_authentication_for_safe_urls(
     client_with_mocks: LumlClient,
     async_client_with_mocks: AsyncLumlClient,
-    httpx2_mock: MockRouter,
+    respx_mock: MockRouter,
     asynchronous: bool,
     monitoring_url: str,
     expected_url: str,
@@ -655,7 +655,7 @@ async def test_monitoring_keeps_authentication_for_safe_urls(
     deployment = Deployment(**_record(monitoring_url=monitoring_url))
     satellite = _satellite(base_url=f"{SATELLITE_URL}/prefix")
     response = {"state": "ok", "deployment_id": DEPLOYMENT_ID}
-    route = httpx2_mock.get(expected_url).mock(
+    route = respx_mock.get(expected_url).mock(
         return_value=MockResponse(200, json=response)
     )
 

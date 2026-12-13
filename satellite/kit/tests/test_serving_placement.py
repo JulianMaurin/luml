@@ -3,7 +3,7 @@ from typing import Any
 
 import httpx2
 import pytest
-import respx
+from httpx2_respx import MockRouter
 
 from luml_satellite import (
     AuthorizationVerdict,
@@ -178,9 +178,9 @@ async def test_description_parts_are_independently_optional_and_health_errors_ar
 
 
 @pytest.mark.asyncio
-@pytest.mark.httpx2(assert_all_called=False)
+@pytest.mark.respx(assert_all_called=False)
 async def test_in_process_compute_uses_the_shared_model_server_fixture(
-    mock_model_server: respx.MockRouter,
+    mock_model_server: MockRouter,
 ) -> None:
     upstream_client = httpx2.AsyncClient()
     placement = InProcessServingPlacement(
