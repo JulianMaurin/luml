@@ -15,6 +15,7 @@ on:
       - 'lumlflow/**'
       - '!lumlflow/frontend/**'
   workflow_call:
+  workflow_dispatch:
 
 env:
   LUMLFLOW_BUILD_NO_FRONTEND: '1'
